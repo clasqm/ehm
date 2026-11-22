@@ -1,10 +1,9 @@
 # ehm
 
-A Calculator - QT5 conversion
+Emre'nin Hesap Makinesi (Emre's Calculator) is a calculator with many functions
 
 An abandoned qt4 project forked from https://code.google.com/archive/p/ehm,
-ported to Qt5 so that it builds on the Haiku Operating System. The resulting
-executable is called `ehm_qt5`.
+ported to Qt5 so that it builds on the Haiku Operating System.
 
 ## Building
 
