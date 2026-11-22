@@ -103,9 +103,9 @@ QLabel *labelIO;
 ehm::ehm(QWidget *parent) : QMainWindow(parent),ui(new Ui::ehm)
 {
     surum="ehm 0.6";
-    QTextCodec::setCodecForCStrings(QTextCodec::codecForName("utf8"));
-    QTextCodec::setCodecForTr(QTextCodec::codecForName("utf8"));
-    QTextCodec::setCodecForLocale(QTextCodec::codecForName("utf8"));
+    // Qt5: kaynak dosyalar UTF-8 olarak derlendiği için setCodecForCStrings()
+    // ve setCodecForTr() kaldırıldı; sadece yerel kodlayıcı ayarlanıyor.
+    QTextCodec::setCodecForLocale(QTextCodec::codecForName("UTF-8"));
     labelIS = new QLabel(surum+" : "+QObject::tr("İşlem Sırası Etkin"));
     labelIO = new QLabel(surum+" : "+QObject::tr("İşlem Önceliği Etkin"));
     ui->setupUi(this);
@@ -289,7 +289,7 @@ void ehm::fonkGecmisSil()
 
 void ehm::fonkGecmisKaydet()
 {
-    QString dosya = QFileDialog::getSaveFileName(this,tr("Kaydet"),"/home/untitled.txt",tr("Metin Dosyaları(*.txt);;Tüm Dosyalar(*.*)"));
+    QString dosya = QFileDialog::getSaveFileName(this,tr("Kaydet"),QDir::homePath()+"/untitled.txt",tr("Metin Dosyaları(*.txt);;Tüm Dosyalar(*.*)"));
     QFile f(dosya);
     if(f.open(QIODevice::WriteOnly))
     {

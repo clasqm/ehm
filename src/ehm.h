@@ -3,6 +3,8 @@
 
 #include <QMainWindow>
 #include <QLabel>
+#include <QString>
+#include <QStringList>
 #include "hakkinda.h"
 
 
@@ -19,10 +21,23 @@ public:
     ~ehm();
     QString surum;
 
-public slots:
+    // Bu işlevler sinyallere bağlanmadığı için Qt5 moc'un slot imzası
+    // kısıtlarına takılmamaları adına normal üye işlev olarak tutuluyor.
     void fonkSifirla();
-    void fonkHakkinda();
     void fonkbtn(QString);
+    void fonkVirgulKontrol();
+    void fonkIslem();
+    void fonkIslem2(QStringList &diziPro,QString isaret);
+    void fonkIslemTuru();
+    void fonkIslemPro(QString,QString,bool);
+    void fonkTrigIslemIS(QString);
+    void fonkTrigIslemIO(QStringList &diziPro,bool &trigVar,QString,QString);
+    void fonkYerDegistir(QStringList &diziPro,int,double);
+    void fonkDonusum(int,double);
+    void fonkDegistirTur(QLabel*,QLabel*,bool);
+
+public slots:
+    void fonkHakkinda();
     void fonkbtn1();
     void fonkbtn2();
     void fonkbtn3();
@@ -34,15 +49,12 @@ public slots:
     void fonkbtn9();
     void fonkbtn0();
     void fonkVirgul();
-    void fonkVirgulKontrol();
     void fonkTemizle();
     void fonkToplama();
     void fonkCikarma();
     void fonkCarpma();
     void fonkBolme();
     void fonkEsittir();
-    void fonkIslem();
-    void fonkIslem2(QStringList &diziPro,QString isaret);
     void fonkGeriAl();
     void fonkIsaret();
     void fonkKarekok();
@@ -73,16 +85,9 @@ public slots:
     void fonkQtHakkinda();
     void fonkDegistirIO();
     void fonkDegistirIS();
-    void fonkDegistirTur(QLabel*,QLabel*,bool);
-    void fonkIslemTuru();
-    void fonkIslemPro(QString,QString,bool);
-    void fonkTrigIslemIO(QStringList &diziPro,bool &trigVar,QString,QString);
-    void fonkTrigIslemIS(QString);
-    void fonkYerDegistir(QStringList &diziPro,int,double);
     void fonkMod();
     void fonkParantezAc();
     void fonkParantezKapa();
-    void fonkDonusum(int,double);
     void fonkCarpanAyir();
 
 private:
