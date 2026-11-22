@@ -88,17 +88,34 @@ double sayi2=0;
 double sayi1=0;
 double oncekiDouble=0;
 double tri=0;
-const double pi=3.14159265;
-const double e=2.71828182;
+const double pi=3.14159265358979323846;
+const double e=2.71828182845904523536;
 int islemSayac=0;
 int DiziSayac=0;
 int yer=0;
 int satirSayac=1;
 int parantezAcSayac=0;
 int parantezKapaSayac=0;
-int oncekiSayi;
+long long oncekiSayi=0;
+QString hataMesaji;
 QLabel *labelIS;
 QLabel *labelIO;
+
+// Sonuçların altı anlamlı basamağa yuvarlanmasını engeller.
+static QString sayiMetni(double deger)
+{
+    if(qIsNaN(deger)==true || qIsInf(deger)==true)
+    {
+        return QString::number(deger);
+    }
+    return QString::number(deger,'g',15);
+}
+
+// Ara işlemlerde kullanılan gösterim: kayıpsız geri okunur.
+static QString tokenMetni(double deger)
+{
+    return QString::number(deger,'g',17);
+}
 
 ehm::ehm(QWidget *parent) : QMainWindow(parent),ui(new Ui::ehm)
 {
@@ -202,8 +219,7 @@ void ehm::fonkDegistirTur(QLabel *labelTuru,QLabel *digerLabelTuru,bool islemTur
     labelTuru->show();
     digerLabelTuru->hide();
     ui->ekran->setText("");
-    fonkSifirla();
-    islem="";
+    islemDurumunuSifirla();
     ui->statusBar->addWidget(labelTuru);
     if(islemTuru==islemSirasi)
     {
@@ -305,14 +321,18 @@ void ehm::fonkGecmisSil()
 void ehm::fonkGecmisKaydet()
 {
     QString dosya = QFileDialog::getSaveFileName(this,tr("Kaydet"),QDir::homePath()+"/untitled.txt",tr("Metin Dosyaları(*.txt);;Tüm Dosyalar(*.*)"));
+    if(dosya.isEmpty()==true)
+    {
+        return;
+    }
     QFile f(dosya);
     if(f.open(QIODevice::WriteOnly))
     {
         QTextStream out(&f);
         out<<ui->textGecmis->toPlainText();
         out.flush();
+        ui->statusBar->showMessage(surum+" : "+tr("Geçmiş Kaydedildi"),10000);
     }
-    ui->statusBar->showMessage(surum+" : "+tr("Geçmiş Kaydedildi"),10000);
 }
 
 void ehm::fonkSifirla()
@@ -327,6 +347,81 @@ void ehm::fonkSifirla()
     mevcutSin=false;
     mevcutCos=false;
     mevcutTan=false;
+    mevcutCot=false;
+    mevcutArcsin=false;
+    mevcutArccos=false;
+    mevcutArctan=false;
+    mevcutArccot=false;
+    mevcutSinh=false;
+    mevcutCosh=false;
+    mevcutTanh=false;
+    mevcutCoth=false;
+    mevcutLog=false;
+    mevcutYuzde=false;
+    mevcutMod=false;
+    mevcutKok=false;
+    mevcutParantez=false;
+}
+
+void ehm::islemDurumunuSifirla()
+{
+    fonkSifirla();
+    sinVar=false;
+    cosVar=false;
+    tanVar=false;
+    cotVar=false;
+    arcsinVar=false;
+    arccosVar=false;
+    arctanVar=false;
+    arccotVar=false;
+    sinhVar=false;
+    coshVar=false;
+    tanhVar=false;
+    cothVar=false;
+    logVar=false;
+    faktVar=false;
+    yuzdeVar=false;
+    modVar=false;
+    kokVar=false;
+    parantezVar=false;
+    carpanAyirVar=false;
+    Dizi.clear();
+    DiziIslemisareti.clear();
+    DiziParantez.clear();
+    DiziCarpanAyir.clear();
+    islemSayac=0;
+    DiziSayac=0;
+    yer=0;
+    parantezAcSayac=0;
+    parantezKapaSayac=0;
+    islem="";
+    islemVar=false;
+    ikiliIslem=false;
+    ilkSayi=true;
+    satirIlkSayi=true;
+    sifirVar=false;
+    virgulVar=false;
+    esittirVar=false;
+    onceki="";
+    oncekiCarpanAyir="";
+    geciciSayi1="0";
+    geciciSayi2="0";
+    geciciSonuc=0;
+    sayi1=0;
+    sayi2=0;
+    sonuc=0;
+    sonucK=0;
+    sonucKS="0";
+    oncekiDouble=0;
+    tri=0;
+}
+
+void ehm::hataGoster(const QString &mesaj)
+{
+    QMessageBox::warning(this,tr("Hata"),mesaj);
+    ui->ekran->setText("");
+    islemDurumunuSifirla();
+    hataVar=false;
 }
 
 void ehm::fonkbtn(QString btn)
@@ -441,6 +536,10 @@ void ehm::fonkbtn0()
 
 void ehm::fonkParantezAc()
 {
+    if(islemOnceligi==false)
+    {
+        return;
+    }
     fonkIslemPro("parantezAc","(",mevcutParantez);
     parantezAcSayac=parantezAcSayac+1;
     parantezVar=true;
@@ -448,6 +547,14 @@ void ehm::fonkParantezAc()
 
 void ehm::fonkParantezKapa()
 {
+    if(islemOnceligi==false)
+    {
+        return;
+    }
+    if(parantezAcSayac<=parantezKapaSayac)
+    {
+        return;
+    }
     fonkIslemPro("parantezKapa",")",mevcutParantez);
     parantezKapaSayac=parantezKapaSayac+1;
 }
@@ -456,7 +563,7 @@ void ehm::fonkVirgul()
 {
     if(islemSirasi==true)
     {
-        if(virgulVar==false && sonucKS=="0")
+        if(virgulVar==false)
         {
             islemVar=false;
             if(ui->ekran->text()=="")
@@ -505,28 +612,12 @@ void ehm::fonkTemizle()
 {
     ui->ekran->setText("");
     ui->textGecmis->insertPlainText("\n");
-    satirSayac=satirSayac-1;
-    fonkSifirla();
-    satirIlkSayi=true;
-    sifirVar=false;
-    virgulVar=false;
-    islemVar=false;
-    ilkSayi=true;
-    geciciSayi1="0";
-    geciciSayi2="0";
-    geciciSonuc=0;
-    kokVar=false;
-    esittirVar=false;
+    if(satirSayac>1)
+    {
+        satirSayac=satirSayac-1;
+    }
+    islemDurumunuSifirla();
     hataVar=false;
-    ikiliIslem=false;
-    sayi2=0;
-    sayi1=0;
-    sonuc=0;
-    sonucK=0;
-    sonucKS="0";
-    oncekiDouble=0;
-    tri=0;
-    geciciSonuc=0;
 }
 
 void ehm::fonkIslemPro(QString islemAdi,QString islemIsareti,bool mevcutIslem)
@@ -536,6 +627,10 @@ void ehm::fonkIslemPro(QString islemAdi,QString islemIsareti,bool mevcutIslem)
         if(mevcutIslem==false)
         {
             fonkEsittir();
+            if(ui->ekran->text().isEmpty()==true)
+            {
+                return;
+            }
             if(satirIlkSayi==true)
             {
                 ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+ui->ekran->text());
@@ -651,6 +746,7 @@ void ehm::fonkIslemPro(QString islemAdi,QString islemIsareti,bool mevcutIslem)
         DiziIslemisareti.append(islemIsareti);
         ui->ekran->setText(onceki);
         islemSayac=islemSayac+1;
+        virgulVar=false;
         fonkSifirla();
     }
 }
@@ -688,6 +784,13 @@ void ehm::fonkIslem()
 {
     if(islemSirasi==true)
     {
+        if(carpanAyirVar==true)
+        {
+            QString metin=ui->ekran->text();
+            metin.replace(oncekiCarpanAyir,QString::number(oncekiSayi));
+            ui->ekran->setText(metin);
+            carpanAyirVar=false;
+        }
         if(ilkSayi==true)
         {
                 sayi1=ui->ekran->text().toDouble();
@@ -695,19 +798,8 @@ void ehm::fonkIslem()
         }
         else
         {
-            if(carpanAyirVar==true)
-            {
-                if(virgulVar==true)
-                {
-                    qDebug("hata");
-                }
-                else
-                {
-                    sayi1=oncekiSayi;
-                    carpanAyirVar=false;
-                }
-            }
             sayi2=ui->ekran->text().toDouble();
+            bool hesaplandi=true;
             if(islem=="toplama")
             {
                 sonuc=sayi1+sayi2;
@@ -722,47 +814,55 @@ void ehm::fonkIslem()
             }
             else if(islem=="bolme")
             {
+                if(sayi2==0)
+                {
+                    hataGoster(tr("Sıfıra bölme hatası"));
+                    return;
+                }
                 sonuc=sayi1/sayi2;
             }
             else if(islem=="mod")
             {
-                int modSonuc=sayi1/sayi2;
-                modSonuc=sayi1-(modSonuc*sayi2);
-                sonuc=modSonuc;
+                if(sayi2==0)
+                {
+                    hataGoster(tr("Sıfıra bölme hatası"));
+                    return;
+                }
+                sonuc=fmod(sayi1,sayi2);
             }
             else if(islem=="us")
             {
-                    double usSonuc=1;
-                    int usSayac=sayi2;
-                    for(;usSayac>0;usSayac=usSayac-1)
-                    {
-                        usSonuc=usSonuc*sayi1;
-                    }
-                    sonuc=usSonuc;
-                    fonkVirgulKontrol();
-                    ui->ekran->setText(QString::number(sonuc));
-                    sayi1=sonuc;
-                    ui->textGecmis->insertPlainText(QString::number(sayi2)+"= "+QString::number(sonuc)+"\n");
-                    satirIlkSayi=true;
+                sonuc=pow(sayi1,sayi2);
+                if(qIsNaN(sonuc)==true || qIsInf(sonuc)==true)
+                {
+                    hataGoster(tr("Tanımsız işlem"));
+                    return;
+                }
             }
-            if(islem!="us")
+            else
             {
-                fonkVirgulKontrol();
-                ui->ekran->setText(QString::number(sonuc));
+                hesaplandi=false;
+            }
+            if(hesaplandi==true)
+            {
+                ui->ekran->setText(sayiMetni(sonuc));
                 sayi1=sonuc;
-                ui->textGecmis->insertPlainText(QString::number(sayi2)+"= "+QString::number(sonuc)+"\n");
+                ui->textGecmis->insertPlainText(sayiMetni(sayi2)+"= "+sayiMetni(sonuc)+"\n");
                 satirIlkSayi=true;
             }
         }
     }
     else if(islemOnceligi==true)
     {
-        if(parantezAcSayac!=parantezKapaSayac)
+        int eksikParantez=parantezAcSayac-parantezKapaSayac;
+        if(eksikParantez!=0)
         {
-            qDebug("hata");
+            parantezAcSayac=0;
+            parantezKapaSayac=0;
+            parantezVar=false;
+            hataGoster(tr("Parantezler eşleşmiyor"));
+            return;
         }
-        else
-        {
             yedektext=ui->ekran->text();
             ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+yedektext);
             for(int trisayac=0;trisayac<yedektext.size();trisayac++)
@@ -785,11 +885,17 @@ void ehm::fonkIslem()
             }
             yedektextBas=yedektext;
             yedektextSon=yedektext;
+            Dizi.clear();
             int Sayac=0;
             while(Sayac<islemSayac)
             {
                 int size=yedektext.size();
                 yer=yedektext.indexOf(DiziIslemisareti.value(Sayac));
+                if(yer<0)
+                {
+                    hataGoster(tr("Tanımsız işlem"));
+                    return;
+                }
                 diziyeIsaret=yedektext.at(yer);
                 yedektextBas.remove(yer,size-1);
                 yedektextSon.remove(0,yer+1);
@@ -800,7 +906,10 @@ void ehm::fonkIslem()
                 Sayac=Sayac+1;
             }
             int yerEsittir=yedektextSon.indexOf("=");
-            yedektextSon.remove(yerEsittir,yerEsittir);
+            if(yerEsittir>=0)
+            {
+                yedektextSon.remove(yerEsittir,1);
+            }
             Dizi.append(yedektextSon);
             Dizi.append("=");
             qDebug()<<Dizi;
@@ -810,285 +919,357 @@ void ehm::fonkIslem()
                 {
                     int parantezAcYer=Dizi.lastIndexOf("(");
                     int parantezKapaYer=Dizi.indexOf(")",parantezAcYer);
+                    if(parantezAcYer<0 || parantezKapaYer<0)
+                    {
+                        hataGoster(tr("Parantezler eşleşmiyor"));
+                        return;
+                    }
                     for(int kopyaSayac=parantezAcYer+1;kopyaSayac<=parantezKapaYer;kopyaSayac++)
                     {
                         DiziParantez.append(Dizi.value(kopyaSayac));
                     }
                     fonkIslem2(DiziParantez,")");
-                    Dizi.replace(parantezAcYer,QString::number(sonuc));
+                    if(hataVar==true)
+                    {
+                        QString mesaj=hataMesaji;
+                        hataGoster(mesaj);
+                        return;
+                    }
+                    Dizi.replace(parantezAcYer,tokenMetni(sonuc));
                     for(int i=parantezAcYer+1;i<=parantezKapaYer;i++)
                     {
                         int i2=parantezAcYer+1;
                         Dizi.removeAt(i2);
                     }
-                    if(Dizi.value(parantezAcYer-1)=="=")
+                    if(parantezAcYer>0 && Dizi.value(parantezAcYer-1)=="=")
                     {
                         Dizi.removeAt(parantezAcYer-1);
-                        Dizi.removeAt(parantezAcYer);
+                        Dizi.removeAt(parantezAcYer-1);
                     }
                     DiziParantez.clear();
                 }
                 parantezVar=false;
             }
             fonkIslem2(Dizi,"=");
-        }
+            if(hataVar==true)
+            {
+                QString mesaj=hataMesaji;
+                hataGoster(mesaj);
+                return;
+            }
     }
 }
-
 void ehm::fonkIslem2(QStringList &diziPro,QString isaret)
 {
     if(sinVar==true)
     {
         fonkTrigIslemIO(diziPro,sinVar,"sin","]");
+        if(hataVar==true) return;
     }
     if(cosVar==true)
     {
         fonkTrigIslemIO(diziPro,cosVar,"cos","[");
+        if(hataVar==true) return;
     }
     if(tanVar==true)
     {
         fonkTrigIslemIO(diziPro,tanVar,"tan","}");
+        if(hataVar==true) return;
     }
     if(cotVar==true)
     {
         fonkTrigIslemIO(diziPro,cotVar,"cot","{");
+        if(hataVar==true) return;
     }
     if(arcsinVar==true)
     {
         fonkTrigIslemIO(diziPro,arcsinVar,"asin","?");
+        if(hataVar==true) return;
     }
     if(arccosVar==true)
     {
         fonkTrigIslemIO(diziPro,arccosVar,"acos","&");
+        if(hataVar==true) return;
     }
     if(arctanVar==true)
     {
         fonkTrigIslemIO(diziPro,arctanVar,"atan","<");
+        if(hataVar==true) return;
     }
     if(arccotVar==true)
     {
         fonkTrigIslemIO(diziPro,arccotVar,"acot",">");
+        if(hataVar==true) return;
     }
     if(sinhVar==true)
     {
         fonkTrigIslemIO(diziPro,sinhVar,"sinh","e");
+        if(hataVar==true) return;
     }
     if(coshVar==true)
     {
         fonkTrigIslemIO(diziPro,coshVar,"cosh","r");
+        if(hataVar==true) return;
     }
     if(tanhVar==true)
     {
         fonkTrigIslemIO(diziPro,tanhVar,"tanh","t");
+        if(hataVar==true) return;
     }
     if(cothVar==true)
     {
         fonkTrigIslemIO(diziPro,cothVar,"coth","y");
+        if(hataVar==true) return;
     }
     if(modVar==true)
     {
-        int modYer=diziPro.indexOf("*");
-        QString chMod=diziPro.value(modYer-1);
-        if(chMod=="=")
-        {
-            qDebug("hata");
-        }
-        else
-        {
-            QString modSayi=diziPro.value(modYer+1);
-            double modSayiDouble=modSayi.toDouble();
-            double chModDouble=chMod.toDouble();
-            int modSonuc=chModDouble/modSayiDouble;
-            modSonuc=chModDouble-(modSonuc*modSayiDouble);
-            geciciSonuc=modSonuc;
-        }
-        fonkYerDegistir(diziPro,modYer,geciciSonuc);
         modVar=false;
+        int modYer=diziPro.indexOf("*");
+        if(modYer<1 || modYer+1>=diziPro.size())
+        {
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
+        }
+        double modSayi=diziPro.value(modYer+1).toDouble();
+        if(modSayi==0)
+        {
+            hataVar=true;
+            hataMesaji=tr("Sıfıra bölme hatası");
+            return;
+        }
+        double chMod=diziPro.value(modYer-1).toDouble();
+        geciciSonuc=fmod(chMod,modSayi);
+        fonkYerDegistir(diziPro,modYer,geciciSonuc);
     }
     if(yuzdeVar==true)
     {
-        int yuzdeYer=diziPro.indexOf("%");
-        QString chYuzde=diziPro.value(yuzdeYer-1);
-        if(chYuzde=="=")
-        {
-            qDebug("hata");
-        }
-        else
-        {
-            geciciSonuc=chYuzde.toDouble()/100;
-            fonkYerDegistir(diziPro,yuzdeYer,geciciSonuc);
-        }
         yuzdeVar=false;
+        int yuzdeYer=diziPro.indexOf("%");
+        if(yuzdeYer<1)
+        {
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
+        }
+        geciciSonuc=diziPro.value(yuzdeYer-1).toDouble()/100.0;
+        fonkYerDegistir(diziPro,yuzdeYer,geciciSonuc);
     }
     if(logVar==true)
     {
+        logVar=false;
         int logYer=diziPro.indexOf("|");
-        QString chlog=diziPro.value(logYer-1);
-        if(chlog=="=")
+        if(logYer<1 || logYer+1>=diziPro.size())
         {
-            QString logsayi=diziPro.value(logYer+1);
-            double logsayidouble=logsayi.toDouble();
-            if(logTuru()==1)
-            {
-                geciciSonuc=log2(logsayidouble);
-            }
-            else if(logTuru()==0)
-            {
-                geciciSonuc=log10(logsayidouble);
-            }
-            else if(logTuru()==2)
-            {
-                geciciSonuc=log(logsayidouble);
-            }
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
+        }
+        double logsayidouble=diziPro.value(logYer+1).toDouble();
+        if(logsayidouble<=0)
+        {
+            hataVar=true;
+            hataMesaji=tr("Logaritma tanımsız");
+            return;
+        }
+        const int tur=logTuru();
+        if(tur==1)
+        {
+            geciciSonuc=log2(logsayidouble);
+        }
+        else if(tur==2)
+        {
+            geciciSonuc=log(logsayidouble);
         }
         else
         {
-            QString logsayi=diziPro.value(logYer+1);
-            double logsayidouble=logsayi.toDouble();
-            if(logTuru()==1)
-            {
-                geciciSonuc=log2(logsayidouble);
-                geciciSonuc=geciciSonuc*chlog.toDouble();
-            }
-            else if(logTuru()==0)
-            {
-                geciciSonuc=log10(logsayidouble);
-                geciciSonuc=geciciSonuc*chlog.toDouble();
-            }
-            else if(logTuru()==2)
-            {
-                geciciSonuc=log(logsayidouble);
-                geciciSonuc=geciciSonuc*chlog.toDouble();
-            }
+            geciciSonuc=log10(logsayidouble);
+        }
+        bool logCarpanGecerli=true;
+        double logCarpan=diziPro.value(logYer-1).toDouble(&logCarpanGecerli);
+        if(logCarpanGecerli==true)
+        {
+            geciciSonuc=geciciSonuc*logCarpan;
         }
         fonkYerDegistir(diziPro,logYer,geciciSonuc);
-        logVar=false;
     }
     if(faktVar==true)
     {
+        faktVar=false;
         while(diziPro.contains("!")==true)
         {
             int yerFakt=diziPro.indexOf("!");
-            diziPro.removeAt(yerFakt+1);
-            geciciSayi1=diziPro.value(yerFakt-1);
-            int fakt=1;
-            double faktSayac=geciciSayi1.toDouble();
-            while(faktSayac>0)
+            if(yerFakt<1)
             {
-                fakt=fakt*faktSayac;
-                faktSayac=faktSayac-1;
+                hataVar=true;
+                hataMesaji=tr("Tanımsız işlem");
+                return;
             }
-            geciciSonuc=fakt;
-            diziPro.replace(yerFakt-1,QString::number(geciciSonuc));
+            double faktSonuc=0;
+            if(faktoriyel(diziPro.value(yerFakt-1).toDouble(),faktSonuc)==false)
+            {
+                hataVar=true;
+                hataMesaji=tr("Faktöriyel yalnızca 0 ile 170 arasındaki tam sayılar için tanımlıdır");
+                return;
+            }
+            geciciSonuc=faktSonuc;
+            diziPro.replace(yerFakt-1,tokenMetni(geciciSonuc));
             diziPro.removeAt(yerFakt);
         }
-        faktVar=false;
     }
     if(kokVar==true)
     {
+        kokVar=false;
         for(int koksayac=0;koksayac<diziPro.size();koksayac++)
         {
             QString kokkontrol=diziPro.value(koksayac);
-            if(kokkontrol.contains(QChar(0x221A))==true)
+            int yerkok=kokkontrol.indexOf(QChar(0x221A));
+            if(yerkok<0)
             {
-                int yerkok=kokkontrol.indexOf(QChar(0x221A));
-                QString DiziKokBas=diziPro.value(koksayac);
-                QString DiziKokSon=diziPro.value(koksayac);
-                if(DiziKokBas.indexOf(QChar(0x221A))==true)
-                {
-                    int kokkontrolsize=kokkontrol.size();
-                    DiziKokBas.remove(yerkok,kokkontrolsize-1);
-                    DiziKokSon.remove(0,yerkok+1);
-                    geciciSonuc=sqrt(DiziKokSon.toDouble());
-                    geciciSonuc=geciciSonuc*DiziKokBas.toDouble();
-                }
-                else
-                {
-                    DiziKokSon.remove(0,yerkok+1);
-                    geciciSonuc=sqrt(DiziKokSon.toDouble());
-                }
-                diziPro.replace(koksayac,QString::number(geciciSonuc));
+                continue;
             }
+            QString DiziKokBas=kokkontrol.left(yerkok);
+            QString DiziKokSon=kokkontrol.mid(yerkok+1);
+            if(DiziKokSon.isEmpty()==true)
+            {
+                hataVar=true;
+                hataMesaji=tr("Tanımsız işlem");
+                return;
+            }
+            double kokIcerik=DiziKokSon.toDouble();
+            if(kokIcerik<0)
+            {
+                hataVar=true;
+                hataMesaji=tr("Negatif sayının karekökü tanımsız");
+                return;
+            }
+            geciciSonuc=sqrt(kokIcerik);
+            if(DiziKokBas=="-")
+            {
+                geciciSonuc=-geciciSonuc;
+            }
+            else if(DiziKokBas.isEmpty()==false)
+            {
+                geciciSonuc=geciciSonuc*DiziKokBas.toDouble();
+            }
+            diziPro.replace(koksayac,tokenMetni(geciciSonuc));
         }
-        kokVar=false;
     }
     while(diziPro.lastIndexOf("^")!=-1)
     {
         int usYer=diziPro.lastIndexOf("^");
-        geciciSayi1=diziPro.value(usYer-1);
-        geciciSayi2=diziPro.value(usYer+1);
-        double usSonuc=1;
-        int usSayac=geciciSayi2.toDouble();
-        for(;usSayac>0;usSayac=usSayac-1)
+        if(usYer<1 || usYer+1>=diziPro.size())
         {
-            usSonuc=usSonuc*geciciSayi1.toDouble();
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
+        }
+        double usTaban=diziPro.value(usYer-1).toDouble();
+        double usUst=diziPro.value(usYer+1).toDouble();
+        double usSonuc=pow(usTaban,usUst);
+        if(qIsNaN(usSonuc)==true || qIsInf(usSonuc)==true)
+        {
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
         }
         geciciSonuc=usSonuc;
-        diziPro.replace(usYer,QString::number(geciciSonuc));
+        diziPro.replace(usYer,tokenMetni(geciciSonuc));
         diziPro.removeAt(usYer-1);
         diziPro.removeAt(usYer);
     }
     DiziSayac=0;
-    while(diziPro.value(DiziSayac)!=isaret)
+    while(DiziSayac<diziPro.size() && diziPro.value(DiziSayac)!=isaret)
     {
-        if(diziPro.value(DiziSayac)=="x"||diziPro.value(DiziSayac)=="/")
+        const QString simge=diziPro.value(DiziSayac);
+        if(simge=="x" || simge=="/")
         {
-            if(diziPro.value(DiziSayac)=="x")
+            if(DiziSayac<1 || DiziSayac+1>=diziPro.size())
             {
-                geciciSayi1=diziPro.value(DiziSayac-1);
-                geciciSayi2=diziPro.value(DiziSayac+1);
-                geciciSonuc=geciciSayi1.toDouble()*geciciSayi2.toDouble();
-                diziPro.replace(DiziSayac,QString::number(geciciSonuc));
-                diziPro.removeAt(DiziSayac-1);
-                diziPro.removeAt(DiziSayac);
+                break;
+            }
+            double solSayi=diziPro.value(DiziSayac-1).toDouble();
+            double sagSayi=diziPro.value(DiziSayac+1).toDouble();
+            if(simge=="/")
+            {
+                if(sagSayi==0)
+                {
+                    hataVar=true;
+                    hataMesaji=tr("Sıfıra bölme hatası");
+                    return;
+                }
+                geciciSonuc=solSayi/sagSayi;
+            }
+            else
+            {
+                geciciSonuc=solSayi*sagSayi;
+            }
+            diziPro.replace(DiziSayac,tokenMetni(geciciSonuc));
+            diziPro.removeAt(DiziSayac-1);
+            diziPro.removeAt(DiziSayac);
+            if(DiziSayac>0)
+            {
                 DiziSayac=DiziSayac-1;
             }
-            else if(diziPro.value(DiziSayac)=="/")
-            {
-                geciciSayi1=diziPro.value(DiziSayac-1);
-                geciciSayi2=diziPro.value(DiziSayac+1);
-                geciciSonuc=geciciSayi1.toDouble()/geciciSayi2.toDouble();
-                diziPro.replace(DiziSayac,QString::number(geciciSonuc));
-                diziPro.removeAt(DiziSayac-1);
-                diziPro.removeAt(DiziSayac);
-                DiziSayac=DiziSayac-1;
-            }
+            continue;
         }
         DiziSayac=DiziSayac+1;
     }
     DiziSayac=0;
-    while(diziPro.value(DiziSayac)!=isaret)
+    while(DiziSayac<diziPro.size() && diziPro.value(DiziSayac)!=isaret)
     {
-        if(diziPro.value(DiziSayac)=="+"||diziPro.value(DiziSayac)=="-")
+        const QString simge=diziPro.value(DiziSayac);
+        if(simge=="+" || simge=="-")
         {
-            if(diziPro.value(DiziSayac)=="+")
+            if(DiziSayac<1 || DiziSayac+1>=diziPro.size())
             {
-                geciciSayi1=diziPro.value(DiziSayac-1);
-                geciciSayi2=diziPro.value(DiziSayac+1);
-                geciciSonuc=geciciSayi1.toDouble()+geciciSayi2.toDouble();
-                diziPro.replace(DiziSayac,QString::number(geciciSonuc));
-                diziPro.removeAt(DiziSayac-1);
-                diziPro.removeAt(DiziSayac);
+                break;
+            }
+            double solSayi=diziPro.value(DiziSayac-1).toDouble();
+            double sagSayi=diziPro.value(DiziSayac+1).toDouble();
+            if(simge=="+")
+            {
+                geciciSonuc=solSayi+sagSayi;
+            }
+            else
+            {
+                geciciSonuc=solSayi-sagSayi;
+            }
+            diziPro.replace(DiziSayac,tokenMetni(geciciSonuc));
+            diziPro.removeAt(DiziSayac-1);
+            diziPro.removeAt(DiziSayac);
+            if(DiziSayac>0)
+            {
                 DiziSayac=DiziSayac-1;
             }
-            else if(diziPro.value(DiziSayac)=="-")
-            {
-                geciciSayi1=diziPro.value(DiziSayac-1);
-                geciciSayi2=diziPro.value(DiziSayac+1);
-                geciciSonuc=geciciSayi1.toDouble()-geciciSayi2.toDouble();
-                diziPro.replace(DiziSayac,QString::number(geciciSonuc));
-                diziPro.removeAt(DiziSayac-1);
-                diziPro.removeAt(DiziSayac);
-                DiziSayac=DiziSayac-1;
-            }
+            continue;
         }
         DiziSayac=DiziSayac+1;
     }
+    if(diziPro.isEmpty()==true)
+    {
+        hataVar=true;
+        hataMesaji=tr("Tanımsız işlem");
+        return;
+    }
     sonuc=geciciSonuc;
-    ui->ekran->setText(QString::number(sonuc));
+    for(int sonucSayac=0;sonucSayac<diziPro.size();sonucSayac++)
+    {
+        if(diziPro.value(sonucSayac)==isaret)
+        {
+            break;
+        }
+        bool sayiGecerli=true;
+        double sayiDeger=diziPro.value(sonucSayac).toDouble(&sayiGecerli);
+        if(sayiGecerli==true)
+        {
+            sonuc=sayiDeger;
+        }
+    }
+    ui->ekran->setText(sayiMetni(sonuc));
     if(parantezVar==false)
     {
-        ui->textGecmis->insertPlainText(" "+QString::number(sonuc)+"\n");
+        ui->textGecmis->insertPlainText(" "+sayiMetni(sonuc)+"\n");
     }
     satirSayac=satirSayac+1;
     islemSayac=0;
@@ -1096,287 +1277,251 @@ void ehm::fonkIslem2(QStringList &diziPro,QString isaret)
     if(isaret=="=")
     {
         diziPro.clear();
+        parantezAcSayac=0;
+        parantezKapaSayac=0;
     }
 }
 
 void ehm::fonkYerDegistir(QStringList &diziPro,int islemYer,double gSonuc)
 {
-    diziPro.replace(islemYer,QString::number(gSonuc));
+    if(islemYer<1 || islemYer+1>=diziPro.size())
+    {
+        return;
+    }
+    diziPro.replace(islemYer,tokenMetni(gSonuc));
     diziPro.removeAt(islemYer-1);
     diziPro.removeAt(islemYer);
 }
 
+bool ehm::tersTrigonometri(const QString &islem) const
+{
+    return islem=="asin" || islem=="acos" || islem=="atan" || islem=="acot";
+}
+
+bool ehm::faktoriyel(double deger,double &degerSonuc) const
+{
+    if(deger<0 || deger!=floor(deger) || deger>170)
+    {
+        return false;
+    }
+    double fakt=1;
+    for(double faktSayac=2;faktSayac<=deger;faktSayac=faktSayac+1)
+    {
+        fakt=fakt*faktSayac;
+    }
+    degerSonuc=fakt;
+    return true;
+}
+
+bool ehm::trigHesapla(const QString &islem,double deger,double &degerSonuc) const
+{
+    if(islem=="sin")
+    {
+        degerSonuc=sin(deger);
+        return true;
+    }
+    if(islem=="cos")
+    {
+        degerSonuc=cos(deger);
+        return true;
+    }
+    if(islem=="tan")
+    {
+        degerSonuc=tan(deger);
+        return true;
+    }
+    if(islem=="cot")
+    {
+        double tanDeger=tan(deger);
+        if(qFuzzyIsNull(tanDeger)==true)
+        {
+            return false;
+        }
+        degerSonuc=1.0/tanDeger;
+        return true;
+    }
+    if(islem=="asin")
+    {
+        if(deger<-1.0 || deger>1.0)
+        {
+            return false;
+        }
+        degerSonuc=asin(deger);
+        return true;
+    }
+    if(islem=="acos")
+    {
+        if(deger<-1.0 || deger>1.0)
+        {
+            return false;
+        }
+        degerSonuc=acos(deger);
+        return true;
+    }
+    if(islem=="atan")
+    {
+        degerSonuc=atan(deger);
+        return true;
+    }
+    if(islem=="acot")
+    {
+        degerSonuc=pi/2.0-atan(deger);
+        return true;
+    }
+    if(islem=="sinh")
+    {
+        degerSonuc=sinh(deger);
+        return true;
+    }
+    if(islem=="cosh")
+    {
+        degerSonuc=cosh(deger);
+        return true;
+    }
+    if(islem=="tanh")
+    {
+        degerSonuc=tanh(deger);
+        return true;
+    }
+    if(islem=="coth")
+    {
+        double tanhDeger=tanh(deger);
+        if(qFuzzyIsNull(tanhDeger)==true)
+        {
+            return false;
+        }
+        degerSonuc=1.0/tanhDeger;
+        return true;
+    }
+    return false;
+}
+
 void ehm::fonkTrigIslemIS(QString islem)
 {
-    if(islemSirasi==true)
+    if(islemSirasi==false)
     {
-        if(ikiliIslem==true)
-        {
-            qDebug("hata");
-        }
-        else
-        {
-            oncekiDouble=ui->ekran->text().toDouble();
-            tri=oncekiDouble;
-            const int triSecim=triTuru();
-            if(triSecim==1)
-            {
-                oncekiDouble=(oncekiDouble*pi)/180;
-            }
-            else if(triSecim==2)
-            {
-                oncekiDouble=(oncekiDouble*pi)/200;
-            }
-            if(islem=="sin")
-            {
-                sonuc=sin(oncekiDouble);
-            }
-            if(islem=="cos")
-            {
-                sonuc=cos(oncekiDouble);
-            }
-            if(islem=="tan")
-            {
-                sonuc=tan(oncekiDouble);
-            }
-            if(islem=="cot")
-            {
-                sonuc=tan(oncekiDouble);
-                sonuc=1/geciciSonuc;
-            }
-            if(islem=="asin")
-            {
-                sonuc=asin(oncekiDouble);
-            }
-            if(islem=="acos")
-            {
-                sonuc=acos(oncekiDouble);
-            }
-            if(islem=="atan")
-            {
-                sonuc=atan(oncekiDouble);
-            }
-            if(islem=="acot")
-            {
-                sonuc=atan(oncekiDouble);
-                sonuc=1/sonuc;
-            }
-            if(islem=="sinh")
-            {
-                sonuc=sinh(oncekiDouble);
-            }
-            if(islem=="cosh")
-            {
-                sonuc=cosh(oncekiDouble);
-            }
-            if(islem=="tanh")
-            {
-                sonuc=tanh(oncekiDouble);
-            }
-            if(islem=="coth")
-            {
-                sonuc=tanh(oncekiDouble);
-                sonuc=1/sonuc;
-            }
-            ui->ekran->setText(QString::number(sonuc));
-            ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+islem+" ("+QString::number(tri)+") = "+QString::number(sonuc)+"\n");
-            islemVar=true;
-            satirSayac=satirSayac+1;
-        }
+        return;
     }
+    if(ikiliIslem==true)
+    {
+        return;
+    }
+    oncekiDouble=ui->ekran->text().toDouble();
+    tri=oncekiDouble;
+    double hesaplanacak=oncekiDouble;
+    const bool ters=tersTrigonometri(islem);
+    if(ters==false)
+    {
+        hesaplanacak=fonkDonusum(1,hesaplanacak);
+    }
+    double trigSonuc=0;
+    if(trigHesapla(islem,hesaplanacak,trigSonuc)==false)
+    {
+        hataGoster(tr("Tanımsız işlem"));
+        return;
+    }
+    if(ters==true)
+    {
+        trigSonuc=fonkDonusum(2,trigSonuc);
+    }
+    sonuc=trigSonuc;
+    ui->ekran->setText(sayiMetni(sonuc));
+    ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+islem+" ("+sayiMetni(tri)+") = "+sayiMetni(sonuc)+"\n");
+    islemVar=true;
+    satirSayac=satirSayac+1;
 }
 
 void ehm::fonkTrigIslemIO(QStringList &diziPro,bool &trigVar,QString islem,QString islemIsareti)
 {
-    if(islemOnceligi==true)
+    if(islemOnceligi==false)
     {
-        if(trigVar==true)
-        {
-            do
-            {
-                int trigYer=diziPro.indexOf(islemIsareti);
-                QString chtrig=diziPro.value(trigYer-1);
-                if(chtrig=="=")
-                {
-                    QString trigsayi=diziPro.value(trigYer+1);
-                    double trigsayidouble=trigsayi.toDouble();
-                    if(islem=="sin"||islem=="cos"||islem=="tan"||islem=="cot")
-                    {
-                        fonkDonusum(1,trigsayidouble);
-                        if(islem=="sin")
-                        {
-                            geciciSonuc=sin(trigsayidouble);
-                        }
-                        if(islem=="cos")
-                        {
-                            geciciSonuc=cos(trigsayidouble);
-                        }
-                        if(islem=="tan")
-                        {
-                            geciciSonuc=tan(trigsayidouble);
-                        }
-                        if(islem=="cot")
-                        {
-                            geciciSonuc=tan(trigsayidouble);
-                            geciciSonuc=1/geciciSonuc;
-                        }
-                    }
-                    else
-                    {
-                        if(islem=="asin")
-                        {
-                            geciciSonuc=asin(trigsayidouble);
-                        }
-                        if(islem=="acos")
-                        {
-                            geciciSonuc=acos(trigsayidouble);
-                        }
-                        if(islem=="atan")
-                        {
-                            geciciSonuc=atan(trigsayidouble);
-                        }
-                        if(islem=="acot")
-                        {
-                            geciciSonuc=atan(trigsayidouble);
-                            geciciSonuc=1/geciciSonuc;
-                        }
-                        if(islem=="sinh")
-                        {
-                            geciciSonuc=sinh(trigsayidouble);
-                        }
-                        if(islem=="cosh")
-                        {
-                            geciciSonuc=cosh(trigsayidouble);
-                        }
-                        if(islem=="tanh")
-                        {
-                            geciciSonuc=tanh(trigsayidouble);
-                        }
-                        if(islem=="coth")
-                        {
-                            geciciSonuc=tanh(trigsayidouble);
-                            geciciSonuc=1/geciciSonuc;
-                        }
-
-                        fonkDonusum(2,geciciSonuc);
-                    }
-                    diziPro.replace(trigYer,QString::number(geciciSonuc));
-                    diziPro.removeAt(trigYer-1);
-                    diziPro.removeAt(trigYer);
-                }
-                else
-                {
-                    QString trigsayi=diziPro.value(trigYer+1);
-                    QString trigcarpan=diziPro.value(trigYer-1);
-                    double trigsayidouble=trigsayi.toDouble();
-
-                    if(islem=="sin"||islem=="cos"||islem=="tan"||islem=="cot")
-                    {
-                        fonkDonusum(1,trigsayidouble);
-                        if(islem=="sin")
-                        {
-                            geciciSonuc=sin(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="cos")
-                        {
-                            geciciSonuc=cos(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="tan")
-                        {
-                            geciciSonuc=tan(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="cot")
-                        {
-                            geciciSonuc=tan(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                            geciciSonuc=1/geciciSonuc;
-                        }
-                    }
-                    else
-                    {
-                        if(islem=="asin")
-                        {
-                            geciciSonuc=asin(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="acos")
-                        {
-                            geciciSonuc=acos(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="atan")
-                        {
-                            geciciSonuc=atan(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="acot")
-                        {
-                            geciciSonuc=atan(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                            geciciSonuc=1/geciciSonuc;
-                        }
-                        if(islem=="sinh")
-                        {
-                            geciciSonuc=sinh(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="cosh")
-                        {
-                            geciciSonuc=cosh(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="tanh")
-                        {
-                            geciciSonuc=tanh(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                        }
-                        if(islem=="coth")
-                        {
-                            geciciSonuc=tanh(trigsayidouble);
-                            geciciSonuc=geciciSonuc*trigcarpan.toDouble();
-                            geciciSonuc=1/geciciSonuc;
-                        }
-                        fonkDonusum(2,geciciSonuc);
-                    }
-                    diziPro.replace(trigYer,QString::number(geciciSonuc));
-                    diziPro.removeAt(trigYer-1);
-                    diziPro.removeAt(trigYer);
-                }
-            }while(diziPro.contains(islemIsareti));
-            trigVar=false;
-        }
+        trigVar=false;
+        return;
     }
+    if(trigVar==false)
+    {
+        return;
+    }
+    while(diziPro.contains(islemIsareti)==true)
+    {
+        int trigYer=diziPro.indexOf(islemIsareti);
+        if(trigYer<1 || trigYer+1>=diziPro.size())
+        {
+            trigVar=false;
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
+        }
+        QString trigsayi=diziPro.value(trigYer+1);
+        QString trigcarpan=diziPro.value(trigYer-1);
+        bool sayiGecerli=true;
+        double trigsayidouble=trigsayi.toDouble(&sayiGecerli);
+        if(sayiGecerli==false)
+        {
+            trigVar=false;
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
+        }
+        bool carpanGecerli=true;
+        double trigcarpanDouble=trigcarpan.toDouble(&carpanGecerli);
+        if(trigcarpan.isEmpty()==true || carpanGecerli==false)
+        {
+            trigcarpanDouble=1.0;
+        }
+        const bool ters=tersTrigonometri(islem);
+        double hesaplanacak=trigsayidouble;
+        if(ters==false)
+        {
+            hesaplanacak=fonkDonusum(1,hesaplanacak);
+        }
+        double trigSonuc=0;
+        if(trigHesapla(islem,hesaplanacak,trigSonuc)==false)
+        {
+            trigVar=false;
+            hataVar=true;
+            hataMesaji=tr("Tanımsız işlem");
+            return;
+        }
+        trigSonuc=trigSonuc*trigcarpanDouble;
+        if(ters==true)
+        {
+            trigSonuc=fonkDonusum(2,trigSonuc);
+        }
+        geciciSonuc=trigSonuc;
+        diziPro.replace(trigYer,tokenMetni(geciciSonuc));
+        diziPro.removeAt(trigYer-1);
+        diziPro.removeAt(trigYer);
+    }
+    trigVar=false;
 }
 
-void ehm::fonkDonusum(int tur,double trigSayi)
+double ehm::fonkDonusum(int tur,double trigSayi)
 {
     const int triSecim=triTuru();
     if(tur==1)
     {
         if(triSecim==1)
         {
-            trigSayi=(trigSayi*pi)/180;
+            return (trigSayi*pi)/180.0;
         }
-        else if(triSecim==2)
+        if(triSecim==2)
         {
-            trigSayi=(trigSayi*pi)/200;
+            return (trigSayi*pi)/200.0;
         }
     }
     else if(tur==2)
     {
         if(triSecim==1)
         {
-           trigSayi=(trigSayi/pi)*180;
+            return (trigSayi/pi)*180.0;
         }
-        else if(triSecim==2)
+        if(triSecim==2)
         {
-            trigSayi=(trigSayi/pi)*200;
+            return (trigSayi/pi)*200.0;
         }
     }
-
+    return trigSayi;
 }
 
 void ehm::fonkCarpanAyir()
@@ -1384,58 +1529,58 @@ void ehm::fonkCarpanAyir()
     QString oncekiCA;
     if(virgulVar==true)
     {
-        qDebug("hata");
         ui->ekran->setText("");
+        return;
+    }
+    bool sayiGecerli=true;
+    long long sayi=ui->ekran->text().toLongLong(&sayiGecerli);
+    if(sayiGecerli==false)
+    {
+        hataGoster(tr("İşlem yalnızca tam sayılar için tanımlıdır"));
+        return;
+    }
+    if(sayi<0)
+    {
+        hataGoster(tr("İşlem yalnızca pozitif tam sayılar için tanımlıdır"));
+        return;
+    }
+    carpanAyirVar=true;
+    oncekiSayi=sayi;
+    if(sayi<2)
+    {
+        oncekiCA=QString::number(sayi);
     }
     else
     {
-        carpanAyirVar=true;
-        int asalSayi=2;
-        int sayi=ui->ekran->text().toInt();
-        oncekiSayi=sayi;
-        while(asalSayi<=sayi)
+        long long kalan=sayi;
+        long long asalSayi=2;
+        while(asalSayi<=kalan)
         {
-            bool asalSayiBool=true;
-            devam=true;
-            for(int asalSayac=2;asalSayac<=asalSayi/2;asalSayac++)
+            if(kalan%asalSayi==0)
             {
-                if(asalSayi%asalSayac==0)
-                {
-                    asalSayiBool=false;
-                    asalSayac=asalSayi;
-                }
+                kalan=kalan/asalSayi;
+                DiziCarpanAyir.append(QString::number(asalSayi));
             }
-            if(asalSayiBool==true)
+            else
             {
-                while(devam)
-                {
-                    if(sayi%asalSayi==0)
-                    {
-                        sayi=sayi/asalSayi;
-                        DiziCarpanAyir.append(QString::number(asalSayi));
-                    }
-                    else
-                    {
-                        devam=false;
-                    }
-                }
+                asalSayi=asalSayi+1;
             }
-            asalSayi=asalSayi+1;
         }
         int DiziCarpanAyirSize=DiziCarpanAyir.size();
         for(int a=0;a<DiziCarpanAyirSize;a++)
         {
             oncekiCA.append(DiziCarpanAyir.value(a));
             if(a!=DiziCarpanAyirSize-1)
-            oncekiCA.append("x");
-            ui->ekran->setText("");
+            {
+                oncekiCA.append("x");
+            }
         }
-        ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+QString::number(oncekiSayi)+"= "+oncekiCA+"\n");
-        satirSayac=satirSayac+1;
-        ui->ekran->setText(oncekiCA);
-        oncekiCarpanAyir=oncekiCA;
-        DiziCarpanAyir.clear();
     }
+    ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+QString::number(oncekiSayi)+"= "+oncekiCA+"\n");
+    satirSayac=satirSayac+1;
+    ui->ekran->setText(oncekiCA);
+    oncekiCarpanAyir=oncekiCA;
+    DiziCarpanAyir.clear();
 }
 
 void ehm::fonkEsittir()
@@ -1531,8 +1676,14 @@ void ehm::fonkKarekok()
         else
         {
             oncekiDouble=ui->ekran->text().toDouble();
-            ui->ekran->setText(QString::number(sqrt(oncekiDouble)));
-            ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+QChar(0x221A)+QString::number(oncekiDouble)+" = "+QString::number(sqrt(oncekiDouble))+"\n");
+            if(oncekiDouble<0)
+            {
+                hataGoster(tr("Negatif sayının karekökü tanımsız"));
+                return;
+            }
+            double kokSonuc=sqrt(oncekiDouble);
+            ui->ekran->setText(sayiMetni(kokSonuc));
+            ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+QChar(0x221A)+sayiMetni(oncekiDouble)+" = "+sayiMetni(kokSonuc)+"\n");
             satirSayac=satirSayac+1;
             islemVar=true;
         }
@@ -1558,8 +1709,9 @@ void ehm::fonkYuzde()
         else
         {
             oncekiDouble=ui->ekran->text().toDouble();
-            ui->ekran->setText(QString::number(oncekiDouble/100));
-            ui->textGecmis->insertPlainText("% "+QString::number(oncekiDouble)+" = "+QString::number(oncekiDouble/100)+"\n");
+            double yuzdeSonuc=oncekiDouble/100.0;
+            ui->ekran->setText(sayiMetni(yuzdeSonuc));
+            ui->textGecmis->insertPlainText("% "+sayiMetni(oncekiDouble)+" = "+sayiMetni(yuzdeSonuc)+"\n");
             islemVar=true;
         }
     }
@@ -1581,8 +1733,14 @@ void ehm::fonk1bolu()
         else
         {
             oncekiDouble=ui->ekran->text().toDouble();
-            ui->ekran->setText(QString::number(1/oncekiDouble));
-            ui->textGecmis->insertPlainText(QString::number(satirSayac)+"-> 1 / "+QString::number(oncekiDouble)+" = "+QString::number(1/oncekiDouble)+"\n");
+            if(oncekiDouble==0)
+            {
+                hataGoster(tr("Sıfıra bölme hatası"));
+                return;
+            }
+            double tersSonuc=1.0/oncekiDouble;
+            ui->ekran->setText(sayiMetni(tersSonuc));
+            ui->textGecmis->insertPlainText(QString::number(satirSayac)+"-> 1 / "+sayiMetni(oncekiDouble)+" = "+sayiMetni(tersSonuc)+"\n");
             satirSayac=satirSayac+1;
             islemVar=true;
         }
@@ -1599,17 +1757,16 @@ void ehm::fonkFakt()
         }
         else
         {
-            int fakt=1;
             fonkEsittir();
             oncekiDouble=ui->ekran->text().toDouble();
-            double faktSayac=oncekiDouble;
-            while(faktSayac>0)
+            double faktSonuc=0;
+            if(faktoriyel(oncekiDouble,faktSonuc)==false)
             {
-                fakt=fakt*faktSayac;
-                faktSayac=faktSayac-1;
+                hataGoster(tr("Faktöriyel yalnızca 0 ile 170 arasındaki tam sayılar için tanımlıdır"));
+                return;
             }
-            ui->ekran->setText(QString::number(fakt));
-            ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+QString::number(oncekiDouble)+" ! ="+QString::number(fakt)+"\n");
+            ui->ekran->setText(sayiMetni(faktSonuc));
+            ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> "+sayiMetni(oncekiDouble)+" ! ="+sayiMetni(faktSonuc)+"\n");
             satirSayac=satirSayac+1;
         }
     }
@@ -1759,7 +1916,7 @@ void ehm::fonkTanh()
     else if(islemOnceligi==true)
     {
         tanhVar=true;
-        fonkIslemPro("tanh","t",mevcutCosh);
+        fonkIslemPro("tanh","t",mevcutTanh);
     }
 }
 
@@ -1786,11 +1943,11 @@ void ehm::fonkPi()
             ui->ekran->setText("");
             islemVar=false;
         }
-        ui->ekran->setText(QString::number(pi));
+        ui->ekran->setText(sayiMetni(pi));
     }
     if(islemOnceligi==true)
     {
-        fonkbtn(QString::number(pi));
+        fonkbtn(sayiMetni(pi));
     }
 }
 
@@ -1804,11 +1961,11 @@ void ehm::fonkE()
             ui->ekran->setText("");
             islemVar=false;
         }
-        ui->ekran->setText(QString::number(e));
+        ui->ekran->setText(sayiMetni(e));
     }
     if(islemOnceligi==true)
     {
-        fonkbtn(QString::number(e));
+        fonkbtn(sayiMetni(e));
     }
 }
 
@@ -1824,22 +1981,27 @@ void ehm::fonkLog()
         {
             islemVar=true;
             oncekiDouble=ui->ekran->text().toDouble();
+            if(oncekiDouble<=0)
+            {
+                hataGoster(tr("Logaritma tanımsız"));
+                return;
+            }
             if(logTuru()==1)
             {
                 sonuc=log2(oncekiDouble);
-                ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> log2 ("+QString::number(oncekiDouble)+") = "+QString::number(sonuc)+"\n");
+                ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> log2 ("+sayiMetni(oncekiDouble)+") = "+sayiMetni(sonuc)+"\n");
             }
             else  if(logTuru()==0)
             {
                 sonuc=log10(oncekiDouble);
-                ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> log ("+QString::number(oncekiDouble)+") = "+QString::number(sonuc)+"\n");
+                ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> log ("+sayiMetni(oncekiDouble)+") = "+sayiMetni(sonuc)+"\n");
             }
             else if(logTuru()==2)
             {
                 sonuc=log(oncekiDouble);
-                ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> ln ("+QString::number(oncekiDouble)+") = "+QString::number(sonuc)+"\n");
+                ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> ln ("+sayiMetni(oncekiDouble)+") = "+sayiMetni(sonuc)+"\n");
             }
-            ui->ekran->setText(QString::number(sonuc));
+            ui->ekran->setText(sayiMetni(sonuc));
         }
     }
     if(islemOnceligi==true)

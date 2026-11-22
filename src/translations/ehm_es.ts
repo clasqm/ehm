@@ -434,6 +434,42 @@
         <source>Geçmiş Kaydedildi</source>
         <translation>Historial guardado</translation>
     </message>
+    <message>
+        <source>Hata</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Sıfıra bölme hatası</source>
+        <translation>División por cero</translation>
+    </message>
+    <message>
+        <source>Tanımsız işlem</source>
+        <translation>Operación no definida</translation>
+    </message>
+    <message>
+        <source>Negatif sayının karekökü tanımsız</source>
+        <translation>La raíz cuadrada de un número negativo no está definida</translation>
+    </message>
+    <message>
+        <source>Logaritma tanımsız</source>
+        <translation>El logaritmo no está definido para este valor</translation>
+    </message>
+    <message>
+        <source>Faktöriyel yalnızca 0 ile 170 arasındaki tam sayılar için tanımlıdır</source>
+        <translation>El factorial solo está definido para números enteros de 0 a 170</translation>
+    </message>
+    <message>
+        <source>Parantezler eşleşmiyor</source>
+        <translation>Los paréntesis no coinciden</translation>
+    </message>
+    <message>
+        <source>İşlem yalnızca tam sayılar için tanımlıdır</source>
+        <translation>La operación solo está definida para números enteros</translation>
+    </message>
+    <message>
+        <source>İşlem yalnızca pozitif tam sayılar için tanımlıdır</source>
+        <translation>La operación solo está definida para números enteros positivos</translation>
+    </message>
 </context>
 <context>
     <name>hakkinda</name>

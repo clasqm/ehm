@@ -434,6 +434,42 @@
         <source>Geçmiş Kaydedildi</source>
         <translation>History saved</translation>
     </message>
+    <message>
+        <source>Hata</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Sıfıra bölme hatası</source>
+        <translation>Division by zero</translation>
+    </message>
+    <message>
+        <source>Tanımsız işlem</source>
+        <translation>Undefined operation</translation>
+    </message>
+    <message>
+        <source>Negatif sayının karekökü tanımsız</source>
+        <translation>The square root of a negative number is undefined</translation>
+    </message>
+    <message>
+        <source>Logaritma tanımsız</source>
+        <translation>The logarithm is undefined for this value</translation>
+    </message>
+    <message>
+        <source>Faktöriyel yalnızca 0 ile 170 arasındaki tam sayılar için tanımlıdır</source>
+        <translation>Factorial is defined only for integers from 0 to 170</translation>
+    </message>
+    <message>
+        <source>Parantezler eşleşmiyor</source>
+        <translation>The parentheses do not match</translation>
+    </message>
+    <message>
+        <source>İşlem yalnızca tam sayılar için tanımlıdır</source>
+        <translation>The operation is defined only for whole numbers</translation>
+    </message>
+    <message>
+        <source>İşlem yalnızca pozitif tam sayılar için tanımlıdır</source>
+        <translation>The operation is defined only for positive whole numbers</translation>
+    </message>
 </context>
 <context>
     <name>hakkinda</name>

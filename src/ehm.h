@@ -33,8 +33,13 @@ public:
     void fonkTrigIslemIS(QString);
     void fonkTrigIslemIO(QStringList &diziPro,bool &trigVar,QString,QString);
     void fonkYerDegistir(QStringList &diziPro,int,double);
-    void fonkDonusum(int,double);
+    double fonkDonusum(int,double);
     void fonkDegistirTur(QLabel*,QLabel*,bool);
+    void islemDurumunuSifirla();
+    void hataGoster(const QString &mesaj);
+    bool trigHesapla(const QString &islem,double deger,double &degerSonuc) const;
+    bool tersTrigonometri(const QString &islem) const;
+    bool faktoriyel(double deger,double &degerSonuc) const;
     int triTuru() const;
     int logTuru() const;
 

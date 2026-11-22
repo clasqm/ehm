@@ -434,6 +434,42 @@
         <source>Geçmiş Kaydedildi</source>
         <translation>Geçmiş Kaydedildi</translation>
     </message>
+    <message>
+        <source>Hata</source>
+        <translation>Hata</translation>
+    </message>
+    <message>
+        <source>Sıfıra bölme hatası</source>
+        <translation>Sıfıra bölme hatası</translation>
+    </message>
+    <message>
+        <source>Tanımsız işlem</source>
+        <translation>Tanımsız işlem</translation>
+    </message>
+    <message>
+        <source>Negatif sayının karekökü tanımsız</source>
+        <translation>Negatif sayının karekökü tanımsız</translation>
+    </message>
+    <message>
+        <source>Logaritma tanımsız</source>
+        <translation>Logaritma tanımsız</translation>
+    </message>
+    <message>
+        <source>Faktöriyel yalnızca 0 ile 170 arasındaki tam sayılar için tanımlıdır</source>
+        <translation>Faktöriyel yalnızca 0 ile 170 arasındaki tam sayılar için tanımlıdır</translation>
+    </message>
+    <message>
+        <source>Parantezler eşleşmiyor</source>
+        <translation>Parantezler eşleşmiyor</translation>
+    </message>
+    <message>
+        <source>İşlem yalnızca tam sayılar için tanımlıdır</source>
+        <translation>İşlem yalnızca tam sayılar için tanımlıdır</translation>
+    </message>
+    <message>
+        <source>İşlem yalnızca pozitif tam sayılar için tanımlıdır</source>
+        <translation>İşlem yalnızca pozitif tam sayılar için tanımlıdır</translation>
+    </message>
 </context>
 <context>
     <name>hakkinda</name>
