@@ -168,6 +168,21 @@ ehm::ehm(QWidget *parent) : QMainWindow(parent),ui(new Ui::ehm)
     connect(ui->btnCarpanAyir,SIGNAL(clicked()),this,SLOT(fonkCarpanAyir()));
 }
 
+// ehm.ui içindeki öğe sıraları:
+//   cbTri -> 0 radyan, 1 derece, 2 grad
+//   cbLog -> 0 log10, 1 log2, 2 ln
+// Görünen metinler çevrilebildiği için karşılaştırmalar metne değil seçili
+// sıraya göre yapılır; böylece dil değişimi hesaplamayı bozmaz.
+int ehm::triTuru() const
+{
+    return ui->cbTri->currentIndex();
+}
+
+int ehm::logTuru() const
+{
+    return ui->cbLog->currentIndex();
+}
+
 void ehm::fonkIslemTuru()
 {
     if(islemOnceligi==true)
@@ -616,7 +631,7 @@ void ehm::fonkIslemPro(QString islemAdi,QString islemIsareti,bool mevcutIslem)
         }
         else if(islemIsareti=="|")
         {
-            if(ui->cbLog->currentText()=="ln")
+            if(logTuru()==2)
             {
                 onceki.append("ln");
             }
@@ -913,15 +928,15 @@ void ehm::fonkIslem2(QStringList &diziPro,QString isaret)
         {
             QString logsayi=diziPro.value(logYer+1);
             double logsayidouble=logsayi.toDouble();
-            if(ui->cbLog->currentText()=="log2")
+            if(logTuru()==1)
             {
                 geciciSonuc=log2(logsayidouble);
             }
-            else if(ui->cbLog->currentText()=="log10")
+            else if(logTuru()==0)
             {
                 geciciSonuc=log10(logsayidouble);
             }
-            else if(ui->cbLog->currentText()=="ln")
+            else if(logTuru()==2)
             {
                 geciciSonuc=log(logsayidouble);
             }
@@ -930,17 +945,17 @@ void ehm::fonkIslem2(QStringList &diziPro,QString isaret)
         {
             QString logsayi=diziPro.value(logYer+1);
             double logsayidouble=logsayi.toDouble();
-            if(ui->cbLog->currentText()=="log2")
+            if(logTuru()==1)
             {
                 geciciSonuc=log2(logsayidouble);
                 geciciSonuc=geciciSonuc*chlog.toDouble();
             }
-            else if(ui->cbLog->currentText()=="log10")
+            else if(logTuru()==0)
             {
                 geciciSonuc=log10(logsayidouble);
                 geciciSonuc=geciciSonuc*chlog.toDouble();
             }
-            else if(ui->cbLog->currentText()=="ln")
+            else if(logTuru()==2)
             {
                 geciciSonuc=log(logsayidouble);
                 geciciSonuc=geciciSonuc*chlog.toDouble();
@@ -1103,12 +1118,12 @@ void ehm::fonkTrigIslemIS(QString islem)
         {
             oncekiDouble=ui->ekran->text().toDouble();
             tri=oncekiDouble;
-            if(ui->cbTri->currentText()=="derece")
+            const int triSecim=triTuru();
+            if(triSecim==1)
             {
                 oncekiDouble=(oncekiDouble*pi)/180;
             }
-            else if(ui->cbTri->currentText()=="radyan"){}
-            else if(ui->cbTri->currentText()=="grad")
+            else if(triSecim==2)
             {
                 oncekiDouble=(oncekiDouble*pi)/200;
             }
@@ -1338,26 +1353,25 @@ void ehm::fonkTrigIslemIO(QStringList &diziPro,bool &trigVar,QString islem,QStri
 
 void ehm::fonkDonusum(int tur,double trigSayi)
 {
+    const int triSecim=triTuru();
     if(tur==1)
     {
-        if(ui->cbTri->currentText()=="derece")
+        if(triSecim==1)
         {
             trigSayi=(trigSayi*pi)/180;
         }
-        else if(ui->cbTri->currentText()=="radyan"){}
-        else if(ui->cbTri->currentText()=="grad")
+        else if(triSecim==2)
         {
             trigSayi=(trigSayi*pi)/200;
         }
     }
     else if(tur==2)
     {
-        if(ui->cbTri->currentText()=="derece")
+        if(triSecim==1)
         {
            trigSayi=(trigSayi/pi)*180;
         }
-        else if(ui->cbTri->currentText()=="radyan"){}
-        else if(ui->cbTri->currentText()=="grad")
+        else if(triSecim==2)
         {
             trigSayi=(trigSayi/pi)*200;
         }
@@ -1810,17 +1824,17 @@ void ehm::fonkLog()
         {
             islemVar=true;
             oncekiDouble=ui->ekran->text().toDouble();
-            if(ui->cbLog->currentText()=="log2")
+            if(logTuru()==1)
             {
                 sonuc=log2(oncekiDouble);
                 ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> log2 ("+QString::number(oncekiDouble)+") = "+QString::number(sonuc)+"\n");
             }
-            else  if(ui->cbLog->currentText()=="log10")
+            else  if(logTuru()==0)
             {
                 sonuc=log10(oncekiDouble);
                 ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> log ("+QString::number(oncekiDouble)+") = "+QString::number(sonuc)+"\n");
             }
-            else if(ui->cbLog->currentText()=="ln")
+            else if(logTuru()==2)
             {
                 sonuc=log(oncekiDouble);
                 ui->textGecmis->insertPlainText(QString::number(satirSayac)+" -> ln ("+QString::number(oncekiDouble)+") = "+QString::number(sonuc)+"\n");

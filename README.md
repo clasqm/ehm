@@ -8,12 +8,25 @@ executable is called `ehm_qt5`.
 
 ## Building
 
-Requires `qt5_devel` (only Qt5 Core, Gui and Widgets are used).
+Requires `qt5_devel`. `qt5_tools` is used when present, to compile the
+translation catalogues.
 
     mkdir build && cd build
     cmake ..
     make
 
-`make clean` removes the build output. Translations in `src/translations/`
-are copied into `build/translations/` and loaded from the executable's
-directory at runtime.
+`make clean` removes the build output.
+
+## Languages
+
+The application is built for English by default: `ehm_en.qm` is always
+installed as the base catalogue, and the catalogue matching the system locale
+(Turkish, Spanish) is layered on top of it. Any string a locale catalogue does
+not translate falls back to English.
+
+Translation catalogues live in `src/translations/`. If `lrelease` is found at
+configure time the `.qm` files are compiled from the `.ts` sources during the
+build; otherwise the `.qm` files shipped in the repository are copied into
+`build/translations/`. To refresh a catalogue after changing the sources:
+
+    lrelease src/translations/ehm_en.ts -qm src/translations/ehm_en.qm

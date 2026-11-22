@@ -9,18 +9,23 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
 
-    // Qt5'in QLocale tabanlı yükleme biçimi, "tr_TR" için sırayla
-    // ehm_tr_TR.qm ve ehm_tr.qm dosyalarını arar. Çeviriler çalışma
-    // zamanında uygulama dizininin altındaki translations/ klasöründen
-    // okunur (Linux'a özgü "../ehm/translations" yolu kaldırıldı).
-    QTranslator translator;
+    // Kaynak metinler Türkçe olduğu için İngilizce her zaman temel (yedek)
+    // çeviri olarak kurulur. Sistem dili için bulunan çeviri bundan sonra
+    // kurulur ve İngilizceyi geçersiz kılar; orada eksik kalan metinler
+    // İngilizce kataloğundan, o da yoksa kaynak metinden gelir.
     const QString uygulamaDizini = QCoreApplication::applicationDirPath();
-    if (!translator.load(QLocale(), QStringLiteral("ehm"), QStringLiteral("_"),
-                         uygulamaDizini + QStringLiteral("/translations"))) {
-        translator.load(QLocale(), QStringLiteral("ehm"), QStringLiteral("_"),
-                        uygulamaDizini);
-    }
-    app.installTranslator(&translator);
+    const QString ceviriDizini = uygulamaDizini + QStringLiteral("/translations");
+
+    QTranslator ingilizce;
+    const QLocale ingilizceYerel(QLocale::English, QLocale::UnitedStates);
+    if (!ingilizce.load(ingilizceYerel, QStringLiteral("ehm"), QStringLiteral("_"), ceviriDizini))
+        ingilizce.load(ingilizceYerel, QStringLiteral("ehm"), QStringLiteral("_"), uygulamaDizini);
+    app.installTranslator(&ingilizce);
+
+    QTranslator yerel;
+    if (yerel.load(QLocale(), QStringLiteral("ehm"), QStringLiteral("_"), ceviriDizini)
+        || yerel.load(QLocale(), QStringLiteral("ehm"), QStringLiteral("_"), uygulamaDizini))
+        app.installTranslator(&yerel);
 
     ehm w;
     w.show();

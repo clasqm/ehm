@@ -35,6 +35,8 @@ public:
     void fonkYerDegistir(QStringList &diziPro,int,double);
     void fonkDonusum(int,double);
     void fonkDegistirTur(QLabel*,QLabel*,bool);
+    int triTuru() const;
+    int logTuru() const;
 
 public slots:
     void fonkHakkinda();
